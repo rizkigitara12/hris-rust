@@ -68,6 +68,19 @@ Linux/macOS:
 ./pandacode-run.sh
 ```
 
+### Server tetap hidup (Windows)
+
+Agar tidak mati saat terminal/sesi ditutup, proyek memakai **Windows Scheduled
+Task** `AlfaHRIS` yang menjalankan `serve.ps1` saat logon.
+
+```powershell
+Get-ScheduledTask AlfaHRIS      # cek status
+Start-ScheduledTask AlfaHRIS    # nyalakan
+Stop-ScheduledTask AlfaHRIS     # matikan
+```
+
+Log server: `logs\app.log`.
+
 Konfigurasi environment (opsional, default sudah sesuai):
 
 | Variabel | Default |
