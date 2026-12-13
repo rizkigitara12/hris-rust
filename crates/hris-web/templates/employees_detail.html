@@ -1,0 +1,149 @@
+{% extends "layout.html" %}
+{% block title %}{{ employee.employee.full_name }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <a class="link link--back" href="/employees">← {{ i18n.t("nav.employees") }}</a>
+    <h1>{{ i18n.t("emp.detail_title") }}</h1>
+    <p class="page-head__sub">{{ employee.position }} · {{ employee.employee.employee_no }}</p>
+  </div>
+  {% if can_edit %}
+  <div class="page-head__actions">
+    <a class="btn" href="/employees/{{ employee.employee.id }}/edit">{{ i18n.t("common.edit") }}</a>
+    {% if !is_self %}
+    <form method="post" action="/employees/{{ employee.employee.id }}/delete" class="inline-form"
+          onsubmit='return confirm("{{ i18n.t("emp.confirm_delete") }}")'>
+      <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+      <button class="btn btn--danger" type="submit">{{ i18n.t("common.delete") }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+
+<div class="profile">
+  <section class="card profile__main">
+    <div class="profile__head">
+      <span class="avatar avatar--lg">{{ employee.initials }}</span>
+      <div>
+        <h2>{{ employee.employee.full_name }}</h2>
+        <p class="muted">{{ employee.position }}</p>
+        <div class="badges">
+          <span class="badge {% if employee.employee.status == "active" %}badge--success{% else %}badge--danger{% endif %}">
+            {{ i18n.employee_status(employee.employee.status) }}
+          </span>
+          <span class="badge">{{ i18n.employment(employee.employee.employment_type) }}</span>
+          {% if employee.employee.is_dummy %}<span class="badge">{{ i18n.t("auth.demo_title") }}</span>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="definition-grid">
+      <div class="definition">
+        <span>{{ i18n.t("common.employee_no") }}</span>
+        <strong class="mono">{{ employee.employee.employee_no }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.email") }}</span>
+        <strong>{{ employee.employee.email }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.phone") }}</span>
+        <strong>{{ employee.employee.phone }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.department") }}</span>
+        <strong>{{ employee.employee.department_name.clone().unwrap_or_default() }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.position") }}</span>
+        <strong>{{ employee.employee.position_name.clone().unwrap_or_default() }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.join_date") }}</span>
+        <strong>{{ i18n.date(employee.employee.join_date) }}</strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("common.supervisor") }}</span>
+        <strong>
+          {% match employee.employee.supervisor_name %}
+            {% when Some with (name) %}{{ name }}
+            {% when None %}{{ i18n.t("emp.supervisor_none") }}
+          {% endmatch %}
+        </strong>
+      </div>
+      <div class="definition">
+        <span>{{ i18n.t("emp.login_account") }}</span>
+        <strong>
+          {% match login %}
+            {% when Some with (account) %}{{ account.email }} · {{ account.role }}
+            {% when None %}{{ i18n.t("emp.no_login") }}
+          {% endmatch %}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+  <aside class="profile__side">
+    <section class="card">
+      <div class="card__head"><h2>{{ i18n.t("att.summary") }}</h2><span class="muted">{{ month_label }}</span></div>
+      <div class="mini-stats">
+        <div><strong>{{ summary.present_days }}</strong><span>{{ i18n.t("emp.present_days") }}</span></div>
+        <div><strong>{{ summary.late_days }}</strong><span>{{ i18n.t("emp.late_days") }}</span></div>
+        <div><strong>{{ summary.leave_days }}</strong><span>{{ i18n.t("emp.leave_days") }}</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h2>{{ i18n.t("emp.leave_balance") }}</h2></div>
+      <ul class="balance-list">
+        {% for item in balances %}
+        <li>
+          <span>{% if i18n.is_id() %}{{ item.name_id }}{% else %}{{ item.name_en }}{% endif %}</span>
+          <strong>{{ item.entitled - item.used }} / {{ item.entitled }}</strong>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="meter"><span style="width: 100%"></span></div>
+    </section>
+  </aside>
+</div>
+
+<div class="grid grid--2">
+  <section class="card">
+    <div class="card__head"><h2>{{ i18n.t("emp.subordinates") }}</h2></div>
+    {% if subordinates.is_empty() %}
+      <p class="empty">{{ i18n.t("emp.no_subordinates") }}</p>
+    {% else %}
+    <ul class="people">
+      {% for item in subordinates %}
+      <li class="person">
+        <span class="avatar avatar--sm">{{ item.initials }}</span>
+        <span class="person__meta">
+          <a class="person__name" href="/employees/{{ item.employee.id }}">{{ item.employee.full_name }}</a>
+          <small>{{ item.position }}</small>
+        </span>
+        <span class="badge {% if item.employee.status == "active" %}badge--success{% else %}badge--danger{% endif %}">{{ i18n.employee_status(item.employee.status) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h2>{{ i18n.t("emp.recent_activity") }}</h2></div>
+    <ul class="timeline">
+      {% for item in audit %}
+      <li class="timeline__item">
+        <span class="timeline__dot" aria-hidden="true"></span>
+        <div>
+          <p><strong>{{ item.actor_name }}</strong> · {{ i18n.action(item.action) }}</p>
+          <small>{{ item.detail }}</small>
+          <time>{{ i18n.datetime(item.created_at) }}</time>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

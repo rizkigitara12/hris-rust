@@ -1,0 +1,107 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <a class="link link--back" href="/employees">← {{ i18n.t("common.back") }}</a>
+    <h1>{{ title }}</h1>
+    <p class="page-head__sub">{{ subtitle }}</p>
+  </div>
+</section>
+
+{% match error %}
+  {% when Some with (message) %}
+  <div class="toast toast--danger" role="alert">{{ message }}</div>
+  {% when None %}
+{% endmatch %}
+
+<form method="post" action="{{ action }}" class="form-layout">
+  <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+
+  <section class="card">
+    <div class="card__head">
+      <h2>{{ i18n.t("emp.personal") }}</h2>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.employee_no") }}</span>
+        <input class="input" name="employee_no" value="{{ form.employee_no }}" required placeholder="EMP-0004" maxlength="24">
+        <span class="field__hint">{{ i18n.t("common.required") }} · {{ i18n.t("emp.confirm_delete") }}</span>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.employee") }}</span>
+        <input class="input" name="full_name" value="{{ form.full_name }}" required placeholder="Nama lengkap" maxlength="120">
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.email") }}</span>
+        <input class="input" type="email" name="email" value="{{ form.email }}" required placeholder="nama@axioma.local" maxlength="120">
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.phone") }}</span>
+        <input class="input" name="phone" value="{{ form.phone }}" required placeholder="+62 812 0000 0000" maxlength="24">
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.join_date") }}</span>
+        <input class="input" type="date" name="join_date" value="{{ form.join_date }}" required>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__head">
+      <h2>{{ i18n.t("emp.employment") }}</h2>
+    </div>
+    <div class="form-grid">
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.department") }}</span>
+        <select class="select" name="department_id">
+          <option value="">—</option>
+          {% for option in options.departments %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.position") }}</span>
+        <select class="select" name="position_id">
+          <option value="">—</option>
+          {% for option in options.positions %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.supervisor") }}</span>
+        <select class="select" name="supervisor_id">
+          <option value="">{{ i18n.t("emp.supervisor_none") }}</option>
+          {% for option in options.supervisors %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.employment_type") }}</span>
+        <select class="select" name="employment_type">
+          {% for option in options.employments %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("common.status") }}</span>
+        <select class="select" name="status">
+          {% for option in options.statuses %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <p class="form-note">{{ i18n.t("emp.edit_subtitle") }}</p>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn" href="/employees">{{ i18n.t("common.cancel") }}</a>
+    <button class="btn btn--primary" type="submit">{{ i18n.t("common.save") }}</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="{{ i18n.lang.code() }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ i18n.t("auth.sign_in") }} · {{ i18n.t("app.name") }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="login-body">
+  <main class="login">
+    <section class="login__brand">
+      <div class="login__brand-top">
+        <span class="brand__mark brand__mark--light">A</span>
+        <span class="brand__text brand__text--light">
+          <strong>{{ i18n.t("app.name") }}</strong>
+          <small>{{ i18n.t("app.tagline") }}</small>
+        </span>
+      </div>
+      <div class="login__brand-copy">
+        <p class="eyebrow eyebrow--light">Human Capital · 2026</p>
+        <h1>{{ i18n.t("auth.title") }}</h1>
+        <p>{{ i18n.t("auth.subtitle") }}</p>
+        <ul class="login__features">
+          <li>{{ i18n.t("auth.feature_1") }}</li>
+          <li>{{ i18n.t("auth.feature_2") }}</li>
+          <li>{{ i18n.t("auth.feature_3") }}</li>
+        </ul>
+      </div>
+      <p class="login__brand-foot">{{ i18n.t("auth.secure_note") }}</p>
+    </section>
+
+    <section class="login__panel">
+      <div class="login__lang">
+        <a class="lang__item {% if i18n.is_id() %}lang__item--active{% endif %}" href="/lang/id?next=/login">ID</a>
+        <a class="lang__item {% if !i18n.is_id() %}lang__item--active{% endif %}" href="/lang/en?next=/login">EN</a>
+      </div>
+      <div class="login__form-wrap">
+        <h2>{{ i18n.t("auth.sign_in") }}</h2>
+        <p class="muted">{{ i18n.t("auth.subtitle") }}</p>
+
+        {% match error %}
+          {% when Some with (message) %}
+          <div class="toast toast--danger" role="alert">{{ message }}</div>
+          {% when None %}
+        {% endmatch %}
+
+        <form method="post" action="/login" class="form">
+          <input type="hidden" name="next" value="{{ next }}">
+          <label class="field">
+            <span class="field__label">{{ i18n.t("auth.email") }}</span>
+            <input class="input" type="email" name="email" value="{{ email }}" required autocomplete="username" placeholder="nama@perusahaan.com">
+          </label>
+          <label class="field">
+            <span class="field__label">{{ i18n.t("auth.password") }}</span>
+            <input class="input" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+          </label>
+          <button class="btn btn--primary btn--block" type="submit">{{ i18n.t("auth.sign_in") }}</button>
+        </form>
+
+        <div class="demo">
+          <div class="demo__head">
+            <span>{{ i18n.t("auth.demo_title") }}</span>
+            <small>{{ i18n.t("auth.demo_hint") }}</small>
+          </div>
+          <ul class="demo__list">
+            {% for account in demo %}
+            <li class="demo__item">
+              <span class="demo__email">{{ account.email }}</span>
+              <span class="badge">{{ account.role }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          <p class="demo__password">{{ i18n.t("auth.password") }}: <code>Dummy#2026</code></p>
+        </div>
+      </div>
+      <p class="login__foot">{{ i18n.t("app.name") }} {{ i18n.t("app.version") }} · Rust</p>
+    </section>
+  </main>
+</body>
+</html>

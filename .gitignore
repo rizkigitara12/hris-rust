@@ -1,0 +1,10 @@
+/target
+/data
+/.pandacode
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+.DS_Store
+Thumbs.db

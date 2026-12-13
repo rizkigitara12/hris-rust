@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("leave.new_title") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <a class="link link--back" href="/leave">← {{ i18n.t("nav.leave") }}</a>
+    <h1>{{ i18n.t("leave.new_title") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("leave.new_subtitle") }}</p>
+  </div>
+</section>
+
+{% match error %}
+  {% when Some with (message) %}
+  <div class="toast toast--danger" role="alert">{{ message }}</div>
+  {% when None %}
+{% endmatch %}
+
+<form method="post" action="/leave/new" class="form-layout form-layout--narrow">
+  <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+  <section class="card">
+    <div class="card__head"><h2>{{ i18n.t("leave.subject") }}</h2><span class="muted">{{ year }}</span></div>
+    <div class="form-grid">
+      <label class="field field--full">
+        <span class="field__label">{{ i18n.t("leave.type") }}</span>
+        {% if has_balance %}
+        <select class="select" name="leave_type_id" required>
+          {% for option in options %}
+          <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+          {% endfor %}
+        </select>
+        {% else %}
+        <p class="empty">{{ i18n.t("leave.no_balance") }}</p>
+        {% endif %}
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("leave.start") }}</span>
+        <input class="input" type="date" name="start_date" value="{{ view.start_date }}" required>
+      </label>
+      <label class="field">
+        <span class="field__label">{{ i18n.t("leave.end") }}</span>
+        <input class="input" type="date" name="end_date" value="{{ view.end_date }}" required>
+      </label>
+      <label class="field field--full">
+        <span class="field__label">{{ i18n.t("leave.reason") }}</span>
+        <textarea class="input input--area" name="reason" rows="4" required minlength="5" placeholder="{{ i18n.t("leave.reason") }}…">{{ view.reason }}</textarea>
+        <span class="field__hint">{{ i18n.t("leave.weekend_hint") }}</span>
+      </label>
+    </div>
+  </section>
+  <div class="form-actions">
+    <a class="btn" href="/leave">{{ i18n.t("common.cancel") }}</a>
+    <button class="btn btn--primary" type="submit" {% if !has_balance %}disabled{% endif %}>{{ i18n.t("leave.submit") }}</button>
+  </div>
+</form>
+{% endblock %}

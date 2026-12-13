@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("leave.approvals") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ i18n.role(chrome.role) }}</p>
+    <h1>{{ i18n.t("leave.approvals") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("leave.approvals_subtitle") }}</p>
+  </div>
+</section>
+
+{% if pending.is_empty() %}
+<section class="card">
+  <p class="empty">{{ i18n.t("leave.no_pending") }}</p>
+</section>
+{% else %}
+<div class="approval-list">
+  {% for item in pending %}
+  <article class="card approval">
+    <div class="approval__head">
+      <div class="approval__person">
+        <span class="avatar">{{ item.initials() }}</span>
+        <div>
+          <h2>{{ item.employee_name }}</h2>
+          <p class="muted">
+            {% if i18n.is_id() %}{{ item.leave_name_id }}{% else %}{{ item.leave_name_en }}{% endif %}
+            · {{ i18n.date(item.start_date) }} → {{ i18n.date(item.end_date) }}
+          </p>
+        </div>
+      </div>
+      <div class="approval__days">
+        <strong>{{ item.days }}</strong>
+        <span>{{ i18n.t("common.days") }}</span>
+      </div>
+    </div>
+    <p class="approval__reason">“{{ item.reason }}”</p>
+    <div class="approval__meta">
+      <span>{{ i18n.t("leave.created") }} · {{ i18n.datetime(item.created_at) }}</span>
+      <span class="badge badge--warning">{{ i18n.status(item.status) }}</span>
+    </div>
+    <div class="approval__actions">
+      <form method="post" action="/approvals/{{ item.id }}/reject" class="inline-form">
+        <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+        <button class="btn btn--danger" type="submit">{{ i18n.t("leave.reject") }}</button>
+      </form>
+      <form method="post" action="/approvals/{{ item.id }}/approve" class="inline-form">
+        <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+        <button class="btn btn--primary" type="submit">{{ i18n.t("leave.approve") }}</button>
+      </form>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+<p class="form-note">{{ i18n.t("leave.pending_hint") }}</p>
+{% endif %}
+{% endblock %}

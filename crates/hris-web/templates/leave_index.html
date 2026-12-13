@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("nav.leave") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ year }}</p>
+    <h1>{{ i18n.t("leave.title") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("leave.subtitle") }}</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="/leave/new">{{ i18n.t("leave.new") }}</a>
+  </div>
+</section>
+
+<section class="balance-grid">
+  {% for item in balances %}
+  <article class="balance-card">
+    <span class="balance-card__label">{% if i18n.is_id() %}{{ item.name_id }}{% else %}{{ item.name_en }}{% endif %}</span>
+    <strong class="balance-card__value">{{ item.entitled - item.used }}</strong>
+    <span class="balance-card__meta">{{ i18n.t("leave.remaining_days") }} · {{ item.used }} {{ i18n.t("leave.used_of") }} {{ item.entitled }} {{ i18n.t("common.days") }}</span>
+    {% if item.entitled > 0 %}
+    <div class="meter"><span style="width: {{ item.used * 100 / item.entitled }}%"></span></div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <div class="card__head">
+    <div>
+      <h2>{{ i18n.t("leave.my_requests") }}</h2>
+      <p class="muted">{{ i18n.t("leave.weekend_hint") }}</p>
+    </div>
+  </div>
+  {% if requests.is_empty() %}
+    <p class="empty">{{ i18n.t("leave.no_requests") }}</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ i18n.t("leave.type") }}</th>
+          <th>{{ i18n.t("common.from") }} — {{ i18n.t("common.to") }}</th>
+          <th class="num">{{ i18n.t("leave.days") }}</th>
+          <th>{{ i18n.t("common.reason") }}</th>
+          <th>{{ i18n.t("common.status") }}</th>
+          <th class="num">{{ i18n.t("common.actions") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in requests %}
+        <tr>
+          <td>{% if i18n.is_id() %}{{ item.leave_name_id }}{% else %}{{ item.leave_name_en }}{% endif %}</td>
+          <td>{{ i18n.date(item.start_date) }} — {{ i18n.date(item.end_date) }}</td>
+          <td class="num">{{ item.days }}</td>
+          <td class="muted">{{ item.reason }}</td>
+          <td>
+            <span class="badge {% if item.status == "approved" %}badge--success{% else if item.status == "pending" %}badge--warning{% else if item.status == "rejected" %}badge--danger{% endif %}">
+              {{ i18n.status(item.status) }}
+            </span>
+          </td>
+          <td class="num">
+            {% if item.status == "pending" || item.status == "approved" %}
+            <form method="post" action="/leave/{{ item.id }}/cancel" class="inline-form"
+                  onsubmit='return confirm("{{ i18n.t("leave.cancel_confirm") }}")'>
+              <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+              <button class="link link--danger" type="submit">{{ i18n.t("leave.cancel") }}</button>
+            </form>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

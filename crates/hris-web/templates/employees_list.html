@@ -1,0 +1,89 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("nav.employees") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ total }} {{ i18n.t("common.employee")|lower }}</p>
+    <h1>{{ i18n.t("emp.title") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("emp.subtitle") }}</p>
+  </div>
+  {% if chrome.is_hr %}
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="/employees/new">{{ i18n.t("emp.add") }}</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <form class="toolbar" method="get" action="/employees">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="{{ i18n.t("emp.search_placeholder") }}">
+    </label>
+    <select class="select" name="dept" aria-label="{{ i18n.t("emp.filter_department") }}">
+      <option value="">{{ i18n.t("emp.all_departments") }}</option>
+      {% for department in departments %}
+      <option value="{{ department.id }}" {% if dept == department.id.to_string() %}selected{% endif %}>{{ department.name }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="status" aria-label="{{ i18n.t("common.status") }}">
+      <option value="">{{ i18n.t("emp.all_status") }}</option>
+      <option value="active" {% if status == "active" %}selected{% endif %}>{{ i18n.t("emp.status_active") }}</option>
+      <option value="inactive" {% if status == "inactive" %}selected{% endif %}>{{ i18n.t("emp.status_inactive") }}</option>
+      <option value="terminated" {% if status == "terminated" %}selected{% endif %}>{{ i18n.t("emp.status_terminated") }}</option>
+    </select>
+    <button class="btn" type="submit">{{ i18n.t("common.search") }}</button>
+    <a class="link" href="/employees">{{ i18n.t("common.reset") }}</a>
+  </form>
+
+  {% if employees.is_empty() %}
+    <p class="empty">{{ i18n.t("emp.empty") }}</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ i18n.t("common.employee") }}</th>
+          <th>{{ i18n.t("common.employee_no") }}</th>
+          <th>{{ i18n.t("common.department") }}</th>
+          <th>{{ i18n.t("common.position") }}</th>
+          <th>{{ i18n.t("common.join_date") }}</th>
+          <th>{{ i18n.t("common.status") }}</th>
+          <th class="num">{{ i18n.t("common.actions") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in employees %}
+        <tr>
+          <td>
+            <a class="cell-person" href="/employees/{{ item.employee.id }}">
+              <span class="avatar avatar--sm">{{ item.initials }}</span>
+              <span>
+                <strong>{{ item.employee.full_name }}</strong>
+                <small>{{ item.employee.email }}</small>
+              </span>
+            </a>
+          </td>
+          <td class="mono">{{ item.employee.employee_no }}</td>
+          <td>{{ item.employee.department_name.clone().unwrap_or_default() }}</td>
+          <td>{{ item.employee.position_name.clone().unwrap_or_default() }}</td>
+          <td>{{ i18n.date(item.employee.join_date) }}</td>
+          <td>
+            <span class="badge {% if item.employee.status == "active" %}badge--success{% else if item.employee.status == "inactive" %}badge--warning{% else %}badge--danger{% endif %}">
+              {{ i18n.employee_status(item.employee.status) }}
+            </span>
+          </td>
+          <td class="num">
+            <a class="link" href="/employees/{{ item.employee.id }}">{{ i18n.t("common.view") }}</a>
+            {% if chrome.is_hr %}
+            <a class="link" href="/employees/{{ item.employee.id }}/edit">{{ i18n.t("common.edit") }}</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

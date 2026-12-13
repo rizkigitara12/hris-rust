@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ status }} · {{ title }}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="error-body">
+  <main class="error-page">
+    <span class="brand__mark">A</span>
+    <p class="error-page__status">{{ status }}</p>
+    <h1>{{ title }}</h1>
+    <p>{{ body }}</p>
+    <a class="btn btn--primary" href="/dashboard">{{ i18n.t("err.back_home") }}</a>
+  </main>
+</body>
+</html>

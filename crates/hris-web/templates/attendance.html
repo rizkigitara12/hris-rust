@@ -1,0 +1,111 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("nav.attendance") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ today_label }}</p>
+    <h1>{{ i18n.t("att.title") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("att.subtitle") }}</p>
+  </div>
+  <div class="page-head__actions">
+    <span class="pill">{{ i18n.t("att.live") }} · <strong id="live-clock">{{ chrome.now }}</strong></span>
+  </div>
+</section>
+
+<div class="grid grid--2">
+  <section class="card card--dark">
+    <div class="card__head">
+      <div>
+        <h2>{{ i18n.t("att.today") }}</h2>
+        <p class="muted">{{ today_label }}</p>
+      </div>
+    </div>
+    {% match record %}
+      {% when Some with (item) %}
+      <div class="clock">
+        <div class="clock__row">
+          <span>{{ i18n.t("att.in") }}</span>
+          <strong>{% match item.clock_in %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</strong>
+        </div>
+        <div class="clock__row">
+          <span>{{ i18n.t("att.out") }}</span>
+          <strong>{% match item.clock_out %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</strong>
+        </div>
+        <div class="clock__row">
+          <span>{{ i18n.t("common.status") }}</span>
+          <span class="badge {% if item.status == "late" %}badge--warning{% else %}badge--success{% endif %}">{{ i18n.status(item.status) }}</span>
+        </div>
+      </div>
+      {% if item.clock_out.is_none() %}
+      <form method="post" action="/attendance/clock-out">
+        <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+        <button class="btn btn--light btn--block" type="submit">{{ i18n.t("common.clock_out") }}</button>
+      </form>
+      {% endif %}
+      {% when None %}
+      <p class="card__lead">{{ i18n.t("dash.clock_hint") }}</p>
+      <form method="post" action="/attendance/clock-in">
+        <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+        <button class="btn btn--light btn--block" type="submit">{{ i18n.t("common.clock_in") }}</button>
+      </form>
+    {% endmatch %}
+    <p class="card__note">{{ i18n.t("att.office_note") }}</p>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h2>{{ i18n.t("att.summary") }}</h2><span class="muted">{{ month_label }}</span></div>
+    <div class="mini-stats mini-stats--wide">
+      <div><strong>{{ summary.present_days }}</strong><span>{{ i18n.t("emp.present_days") }}</span></div>
+      <div><strong>{{ summary.late_days }}</strong><span>{{ i18n.t("emp.late_days") }}</span></div>
+      <div><strong>{{ summary.leave_days }}</strong><span>{{ i18n.t("emp.leave_days") }}</span></div>
+    </div>
+    <p class="card__note">{{ i18n.t("att.weekend") }}</p>
+  </section>
+</div>
+
+<section class="card">
+  <div class="card__head"><h2>{{ i18n.t("att.history") }}</h2><span class="muted">{{ month_label }}</span></div>
+  {% if history.is_empty() %}
+    <p class="empty">{{ i18n.t("att.empty") }}</p>
+  {% else %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ i18n.t("att.date") }}</th>
+          <th>{{ i18n.t("att.in") }}</th>
+          <th>{{ i18n.t("att.out") }}</th>
+          <th>{{ i18n.t("common.status") }}</th>
+          <th>{{ i18n.t("common.notes") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td>{{ i18n.date(item.work_date) }}</td>
+          <td class="mono">{% match item.clock_in %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</td>
+          <td class="mono">{% match item.clock_out %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</td>
+          <td>
+            <span class="badge {% if item.status == "late" %}badge--warning{% else %}badge--success{% endif %}">{{ i18n.status(item.status) }}</span>
+          </td>
+          <td class="muted">{{ i18n.source(item.source) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+
+<script>
+  (function () {
+    var el = document.getElementById('live-clock');
+    if (!el) return;
+    function tick() {
+      el.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
+{% endblock %}
