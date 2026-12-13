@@ -9,27 +9,31 @@
     <p class="page-head__sub">{{ chrome.module_subtitle }}</p>
   </div>
   <div class="page-head__actions">
-    <span class="badge badge--warning">Kerangka modul</span>
+    <span class="badge badge--success">Schema siap</span>
   </div>
 </section>
 
+<div class="stats">
+  <article class="stat">
+    <span class="stat__label">Submenu</span>
+    <strong class="stat__value">{{ chrome.submenu.len() }}</strong>
+    <span class="stat__hint">Terdaftar di shell</span>
+  </article>
+  <article class="stat">
+    <span class="stat__label">Data</span>
+    <strong class="stat__value">0</strong>
+    <span class="stat__hint">Belum ada transaksi</span>
+  </article>
+  <article class="stat">
+    <span class="stat__label">Status</span>
+    <strong class="stat__value">Siap</strong>
+    <span class="stat__hint">Menunggu pengisian modul</span>
+  </article>
+</div>
+
 <div class="staging">
   <section class="panel">
-    <div class="panel__head"><span class="panel__no">1</span><h2>Status Implementasi</h2></div>
-    <p class="panel__note">
-      Navigasi, shell, dan fondasi database untuk modul ini sudah siap. Halaman
-      transaksi akan diisi pada fase berikutnya sesuai urutan PRD.
-    </p>
-    <div class="roadmap">
-      <div class="roadmap__item roadmap__item--done"><span>1</span><div><strong>Navigasi & submenu</strong><small>Aktif di shell HRIS</small></div></div>
-      <div class="roadmap__item roadmap__item--done"><span>2</span><div><strong>Skema database</strong><small>Schema alr46_* siap</small></div></div>
-      <div class="roadmap__item roadmap__item--active"><span>3</span><div><strong>Halaman transaksi</strong><small>Berikutnya: form, tabel, approval</small></div></div>
-      <div class="roadmap__item"><span>4</span><div><strong>Laporan & ekspor</strong><small>Setelah transaksi stabil</small></div></div>
-    </div>
-  </section>
-
-  <section class="panel">
-    <div class="panel__head"><span class="panel__no">2</span><h2>Submenu Modul</h2></div>
+    <div class="panel__head"><span class="panel__no">1</span><h2>{{ i18n.t("common.menu") }}</h2></div>
     <div class="subnav-preview">
       {% for item in chrome.submenu %}
       <a class="subnav-preview__item {% if item.active %}subnav-preview__item--active{% endif %}" href="{{ item.path }}">
@@ -37,6 +41,22 @@
         <span class="badge">{% if item.active %}Aktif{% else %}Siap{% endif %}</span>
       </a>
       {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head"><span class="panel__no">2</span><h2>Data Terbaru</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>ID</th><th>Deskripsi</th><th>Status</th><th>Tanggal</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="4" class="empty">Belum ada data pada modul ini.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </section>
 </div>
