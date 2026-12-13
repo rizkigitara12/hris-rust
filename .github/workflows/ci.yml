@@ -28,7 +28,7 @@ jobs:
       HRIS_DB_PORT: 5432
       HRIS_DB_USER: alrust
       HRIS_DB_PASSWORD: "Albil12#"
-      HRIS_DB_PREFIX: alrust46
+      HRIS_DB_NAME: alr46_hris
     steps:
       - uses: actions/checkout@v4
 

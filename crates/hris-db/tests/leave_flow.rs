@@ -6,15 +6,16 @@ use hris_db::{Actor, Db, DbConfig, seed};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
-const SUFFIXES: [&str; 5] = ["adm", "org", "emp", "att", "lve"];
-
 fn test_config() -> DbConfig {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_millis();
+    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
     DbConfig {
-        prefix: format!("alrust46_it{stamp}"),
+        database: format!("alr46_it{stamp}_{seq}"),
         ..DbConfig::default()
     }
 }
@@ -27,32 +28,21 @@ async fn admin_pool(config: &DbConfig) -> PgPool {
         .expect("koneksi ke database postgres")
 }
 
-async fn create_databases(pool: &PgPool, config: &DbConfig) {
-    for suffix in SUFFIXES {
-        let database = config.database(suffix);
-        sqlx::query(&format!("CREATE DATABASE {database}"))
-            .execute(pool)
-            .await
-            .unwrap_or_else(|error| panic!("gagal membuat {database}: {error}"));
-    }
-}
-
-async fn drop_databases(pool: &PgPool, config: &DbConfig) {
-    for suffix in SUFFIXES {
-        let database = config.database(suffix);
-        let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS {database} WITH (FORCE)"))
-            .execute(pool)
-            .await;
-    }
+async fn drop_database(pool: &PgPool, config: &DbConfig) {
+    let _ = sqlx::query(&format!(
+        "DROP DATABASE IF EXISTS \"{}\" WITH (FORCE)",
+        config.database
+    ))
+    .execute(pool)
+    .await;
 }
 
 #[tokio::test]
 async fn seed_creates_three_roles_and_leave_flow_is_audited() {
     let config = test_config();
     let admin = admin_pool(&config).await;
-    create_databases(&admin, &config).await;
 
-    let db = Db::connect(config.clone()).await.expect("koneksi multi-db");
+    let db = Db::connect(config.clone()).await.expect("koneksi database");
     let report = seed(&db).await.expect("seed");
     assert!(report.inserted);
     assert_eq!(report.employees, 3);
@@ -134,7 +124,7 @@ async fn seed_creates_three_roles_and_leave_flow_is_audited() {
     assert_eq!(db.count_employees().await.unwrap(), 2);
 
     drop(db);
-    drop_databases(&admin, &config).await;
+    drop_database(&admin, &config).await;
     admin.close().await;
 }
 
@@ -142,7 +132,6 @@ async fn seed_creates_three_roles_and_leave_flow_is_audited() {
 async fn insufficient_balance_is_rejected_transactionally() {
     let config = test_config();
     let admin = admin_pool(&config).await;
-    create_databases(&admin, &config).await;
 
     let db = Db::connect(config.clone()).await.unwrap();
     seed(&db).await.unwrap();
@@ -174,6 +163,6 @@ async fn insufficient_balance_is_rejected_transactionally() {
     assert!(matches!(result, Err(hris_db::DbError::InsufficientBalance)));
 
     drop(db);
-    drop_databases(&admin, &config).await;
+    drop_database(&admin, &config).await;
     admin.close().await;
 }

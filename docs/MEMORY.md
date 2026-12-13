@@ -11,15 +11,24 @@
 
 - Nama aplikasi menjadi **Alfa HRIS**; domain akun `@alfahris.local`.
 - PostgreSQL 19 terpasang dan berjalan di port `5432`.
-- Role `alrust` / `Albil12#`; lima database: `alrust46_adm`, `alrust46_org`,
-  `alrust46_emp`, `alrust46_att`, `alrust46_lve`.
-- ADR-0001 (SQLite) **superseded** oleh ADR-0003 (PostgreSQL per modul).
-- Repository diubah: tidak ada join lintas database; data dirakit di `hris-db`.
-- Audit lintas database bersifat eventual (transaksi utama lalu audit).
+- Role `alrust` / `Albil12#`.
+
+## Revisi 2026-12-13 — Satu database, banyak schema (sesuai 03b)
+
+- Dokumen `03b-struktur-database.md` menetapkan **satu database
+  `alr46_hris`** dengan schema `alr46_tbl/org/emp/adm/att/...`.
+- Implementasi per-database (`alrust46_*`) **diganti**; ADR-0003 superseded
+  oleh ADR-0004.
+- Tabel mengikuti nama dokumen: `employees`, `departments`, `positions`,
+  `daily_attendance`, `leave_requests`, `leave_balances`, `leave_history`,
+  `leave_types`, `users`, `audit_log`.
+- FK dan transaksi lintas modul aktif; seed/audit satu transaksi.
+- Database `alr46_hris` dibuat otomatis + migrasi + seed saat start.
 
 ## Keputusan
 
-1. **PostgreSQL multi-database** (ADR-0003), sesuai permintaan produk.
+1. **Satu database `alr46_hris`, banyak schema `alr46_*`** (ADR-0004),
+   mengikuti `03b-struktur-database.md`.
 2. **UI monokrom** (ADR-0002).
 3. Sesi in-memory + CSRF per sesi; produksi harus memakai store
    PostgreSQL/Redis dan cookie `Secure`.

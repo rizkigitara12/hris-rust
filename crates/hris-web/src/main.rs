@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let db = Db::connect_from_env().await?;
     tracing::info!(
         databases = ?db.database_names(),
-        "PostgreSQL multi-database terhubung"
+        "PostgreSQL terhubung (schema alr46_*)"
     );
     let report = seed(&db).await?;
     if report.inserted {

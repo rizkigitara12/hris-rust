@@ -2,20 +2,21 @@
 
 HRIS server-rendered dengan **Rust + Axum + Askama + HTMX**, **PostgreSQL 19**,
 tampilan monokrom korporat, dwibahasa Indonesia/Inggris, dan audit trail.
-Satu database PostgreSQL per modul.
+Struktur database mengikuti `03b-struktur-database.md`: **satu database
+`alr46_hris` dengan banyak schema `alr46_*`**.
 
 ## Status modul
 
-| Modul | Cakupan | Database | Status |
+| Modul | Cakupan | Schema | Status |
 |---|---|---|---|
-| M0 Fondasi | Auth, sesi, CSRF, i18n, layout, health, audit | `alrust46_adm` | ✅ |
-| M1 Organisasi | Departemen & jabatan | `alrust46_org` | ✅ |
-| M2 Karyawan | CRUD + soft delete, atasan, filter, RBAC | `alrust46_emp` | ✅ |
-| M3 Kehadiran | Absen masuk/pulang, terlambat, rekap | `alrust46_att` | ✅ |
-| M4 Cuti | Saldo, pengajuan, approval, pembatalan | `alrust46_lve` | ✅ |
-| M5 Dasbor & Audit | Statistik lintas database, audit viewer | semua | ✅ |
-| M6 Table + Organisasi lengkap | 24 master, struktur pohon | ⏳ |
-| M7 Payroll | Komponen gaji, run payroll, slip | ⏳ |
+| M0 Fondasi | Auth, sesi, CSRF, i18n, layout, health, audit | `alr46_adm` | ✅ |
+| M1 Organisasi | Departemen & jabatan | `alr46_org` | ✅ |
+| M2 Karyawan | CRUD + soft delete, atasan, filter, RBAC | `alr46_emp` | ✅ |
+| M3 Kehadiran | Absen masuk/pulang, terlambat, rekap | `alr46_att` | ✅ |
+| M4 Cuti | Saldo, pengajuan, approval, pembatalan, history | `alr46_att` + `alr46_tbl` | ✅ |
+| M5 Dasbor & Audit | Statistik, approval inbox, audit viewer | semua schema | ✅ |
+| M6 Table + Organisasi lengkap | 24 master, struktur pohon | `alr46_tbl` | ⏳ |
+| M7 Payroll | Komponen gaji, run payroll, slip | `alr46_pay` | ⏳ |
 
 ## Tiga karyawan demo
 
@@ -30,32 +31,30 @@ Akun HR: `admin@alfahris.local` / `Dummy#2026` (bukan karyawan).
 ## Database
 
 PostgreSQL berjalan di `127.0.0.1:5432`. Login aplikasi: **`alrust`** /
-**`Albil12#`**. Database yang dipakai:
+**`Albil12#`**. Database: **`alr46_hris`**.
 
-| Database | Isi |
+| Schema | Isi |
 |---|---|
-| `alrust46_adm` | user, role, audit log |
-| `alrust46_org` | departemen, jabatan |
-| `alrust46_emp` | karyawan, atasan, kontrak |
-| `alrust46_att` | kehadiran harian |
-| `alrust46_lve` | jenis cuti, saldo, pengajuan |
+| `alr46_tbl` | master: `leave_types` (menyusul 90+ master lain) |
+| `alr46_org` | `departments`, `positions` |
+| `alr46_emp` | `employees` |
+| `alr46_adm` | `users`, `audit_log` |
+| `alr46_att` | `daily_attendance`, `leave_balances`, `leave_requests`, `leave_history` |
 
-Setup ulang dari nol (butuh akses superuser `postgres`):
+Setup awal:
 
 ```sql
 CREATE ROLE alrust LOGIN PASSWORD 'Albil12#' CREATEDB;
-CREATE DATABASE alrust46_adm OWNER alrust;
-CREATE DATABASE alrust46_org OWNER alrust;
-CREATE DATABASE alrust46_emp OWNER alrust;
-CREATE DATABASE alrust46_att OWNER alrust;
-CREATE DATABASE alrust46_lve OWNER alrust;
+CREATE DATABASE alr46_hris OWNER alrust;
 ```
 
-Migrasi dan seed berjalan otomatis saat aplikasi pertama dijalankan.
+Aplikasi membuat database bila belum ada, lalu menjalankan migrasi dan seed
+secara otomatis. Relasi memakai FK lintas schema (mis. `alr46_att → alr46_emp`),
+sehingga join dan transaksi lintas modul tetap atomik.
 
 ## Menjalankan
 
-Prasyarat: Rust stable, PostgreSQL aktif, dan role/database di atas.
+Prasyarat: Rust stable dan PostgreSQL aktif.
 
 ```powershell
 cd D:\newhris\hris-rush
@@ -78,10 +77,10 @@ Konfigurasi environment (opsional, default sudah sesuai):
 | `HRIS_DB_PORT` | `5432` |
 | `HRIS_DB_USER` | `alrust` |
 | `HRIS_DB_PASSWORD` | `Albil12#` |
-| `HRIS_DB_PREFIX` | `alrust46` |
+| `HRIS_DB_NAME` | `alr46_hris` |
 
-Reset data demo: hentikan server, lalu kosongkan tabel di kelima database
-(atau buat ulang database), jalankan ulang aplikasi.
+Reset data demo: hentikan server, hapus database `alr46_hris`, jalankan ulang
+(migrasi + seed otomatis).
 
 ## Perintah QA
 
@@ -91,24 +90,27 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
+Test integrasi membuat database sementara `alr46_it*`, menjalankan migrasi +
+seed, lalu menghapusnya.
+
 ## Arsitektur
 
 ```
 crates/
   hris-domain/   aturan bisnis murni (tanpa Axum/SQLx) + unit test
-  hris-db/       repository PostgreSQL multi-database, migrasi, seed, audit
+  hris-db/       repository PostgreSQL, 1 database + schema alr46_*, seed, audit
   hris-web/      Axum, sesi/CSRF, Askama templates, i18n, CSS
 ```
 
-Prinsip:
-
 - Handler tipis: parse → panggil domain/repository → render.
-- Tidak ada join lintas database. Data dari `org`/`emp`/`att`/`lve` dirakit
-  di `hris-db`, bukan di template.
+- SQL hanya di `hris-db`, memakai query terikat dan schema eksplisit.
 - Default deny; permission HR/manager/employee eksplisit.
 - Password `argon2`, sesi HttpOnly + SameSite=Lax, CSRF per sesi.
-- Audit untuk login, perubahan karyawan, absensi, dan cuti.
-- Catatan trade-off multi-database: `docs/adr/0003-postgresql-multi-database.md`.
+- Audit dan perubahan data berada dalam transaksi yang sama untuk modul yang
+  memang satu database.
+- Uang wajib `numeric(18,2)` saat payroll.
+
+Keputusan struktur: `docs/adr/0004-satu-database-banyak-schema.md`.
 
 ## Remote
 

@@ -1,6 +1,6 @@
 # ADR-0003 — PostgreSQL, satu database per modul
 
-- Status: **Accepted**
+- Status: **Superseded oleh [ADR-0004](0004-satu-database-banyak-schema.md)**
 - Tanggal: 2026-12-13
 - Menggantikan: ADR-0001 (SQLite untuk demo)
 
