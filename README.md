@@ -44,6 +44,12 @@ cargo run -p hris-web
 # buka http://127.0.0.1:8080
 ```
 
+Atau di Windows:
+
+```powershell
+.\run.ps1
+```
+
 Atau:
 
 ```sh
