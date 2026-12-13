@@ -55,12 +55,12 @@ pub async fn index(
     Extension(user): Extension<CurrentUser>,
     Extension(lang): Extension<Lang>,
     Query(query): Query<LeaveQuery>,
-) -> AppResult<Html<String>> {
+) -> AppResult<Response> {
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "leave", "/leave");
     let Some(employee_id) = user.employee_id else {
-        return Err(AppError::Forbidden);
+        return Ok(Redirect::to("/approvals").into_response());
     };
+    let chrome = Chrome::new(&user, &i18n, "/leave");
     let year = Local::now().year();
     let balances = state.db.leave_balances(employee_id, year).await?;
     let requests = state.db.leave_history(employee_id, "", 50).await?;
@@ -72,7 +72,7 @@ pub async fn index(
         year,
         flash: query.flash.resolve(&i18n),
     };
-    Ok(Html(template.render()?))
+    Ok(Html(template.render()?).into_response())
 }
 
 pub async fn new_page(
@@ -81,7 +81,7 @@ pub async fn new_page(
     Extension(lang): Extension<Lang>,
 ) -> AppResult<Html<String>> {
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "leave", "/leave/new");
+    let chrome = Chrome::new(&user, &i18n, "/leave/new");
     let employee_id = user.employee_id.ok_or(AppError::Forbidden)?;
     let year = Local::now().year();
     let balances = state.db.leave_balances(employee_id, year).await?;
@@ -266,7 +266,7 @@ pub async fn approvals(
         return Err(AppError::Forbidden);
     }
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "approvals", "/approvals");
+    let chrome = Chrome::new(&user, &i18n, "/approvals");
     let pending = state
         .db
         .pending_leave_for(user.employee_id.unwrap_or(0), user.is_hr(), 100)
@@ -381,7 +381,7 @@ async fn rerender_form(
     error: &str,
     year: i32,
 ) -> AppResult<Response> {
-    let chrome = Chrome::new(user, "leave", "/leave/new");
+    let chrome = Chrome::new(user, i18n, "/leave/new");
     let options = balance_options(i18n, balances, &view.leave_type_id);
     let template = LeaveFormTemplate {
         i18n: *i18n,

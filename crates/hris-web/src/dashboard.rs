@@ -1,4 +1,4 @@
-//! Dasbor: ringkasan tim, absensi hari ini, saldo cuti, dan aktivitas.
+//! Dasbor karyawan: profil, kehadiran, pengajuan, dan peringatan.
 
 use crate::error::AppResult;
 use crate::i18n::{I18n, Lang};
@@ -9,7 +9,9 @@ use axum::Extension;
 use axum::extract::{Query, State};
 use axum::response::Html;
 use chrono::Datelike;
-use hris_db::{AttendanceRow, AuditRow, DashboardCounts, LeaveBalanceRow, LeaveRequestRow};
+use hris_db::{
+    AttendanceRow, AttendanceSummary, DashboardCounts, LeaveBalanceRow, LeaveRequestRow,
+};
 
 pub async fn dashboard(
     State(state): State<AppState>,
@@ -18,72 +20,90 @@ pub async fn dashboard(
     Query(flash): Query<FlashQuery>,
 ) -> AppResult<Html<String>> {
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "dashboard", "/dashboard");
+    let chrome = Chrome::new(&user, &i18n, "/dashboard");
     let today = crate::view::today_iso();
+    let month = crate::view::month_prefix();
+    let year = chrono::Local::now().year();
     let counts = state.db.dashboard_counts(&today).await?;
-    let recent = state
-        .db
-        .recent_employees(4)
-        .await?
-        .into_iter()
-        .map(EmployeeView::new)
-        .collect();
-    let today_att = match user.employee_id {
+
+    let recent_rows = state.db.recent_employees(6).await?;
+    let example = recent_rows.first().cloned();
+    let profile_row = match user.employee_id {
+        Some(employee_id) => state.db.get_employee(employee_id).await?,
+        None => example,
+    };
+    let profile_id = profile_row.as_ref().map(|employee| employee.id);
+    let profile = profile_row.map(EmployeeView::new);
+
+    let today_att = match profile_id {
         Some(employee_id) => state.db.attendance_for(employee_id, &today).await?,
         None => None,
     };
-    let balance = match user.employee_id {
-        Some(employee_id) => state
-            .db
-            .leave_balances(employee_id, chrono::Local::now().year())
-            .await?
-            .into_iter()
-            .find(|row| row.code == "CT"),
-        None => None,
+    let summary = match profile_id {
+        Some(employee_id) => state.db.attendance_summary(employee_id, &month).await?,
+        None => AttendanceSummary {
+            present_days: 0,
+            late_days: 0,
+            leave_days: 0,
+        },
+    };
+    let balances = match profile_id {
+        Some(employee_id) => state.db.leave_balances(employee_id, year).await?,
+        None => Vec::new(),
     };
     let pending = if user.can_approve() {
         state
             .db
-            .pending_leave_for(user.employee_id.unwrap_or(0), user.is_hr(), 3)
+            .pending_leave_for(user.employee_id.unwrap_or(0), user.is_hr(), 6)
             .await?
+    } else if let Some(employee_id) = user.employee_id {
+        state.db.leave_history(employee_id, "pending", 6).await?
     } else {
         Vec::new()
     };
-    let audit = state.db.recent_audit(5).await?;
-    let present_pct = if counts.employees > 0 {
-        (counts.present_today * 100 / counts.employees).min(100)
+    let pending_total = if user.can_approve() {
+        counts.pending_leave
     } else {
-        0
+        pending.len() as i64
     };
+    let recent = recent_rows.into_iter().map(EmployeeView::new).collect();
 
     let template = DashboardTemplate {
         i18n,
         chrome,
         counts,
         recent,
+        profile,
         today_att,
-        balance,
+        summary,
+        balances,
         pending,
-        audit,
+        pending_total,
         flash: flash.resolve(&i18n),
-        present_pct,
         today_label: i18n.date_long(&today),
+        month_label: i18n.month_label(&month),
+        year,
+        is_example: user.employee_id.is_none(),
     };
     Ok(Html(template.render()?))
 }
 
-#[derive(askama::Template)]
-#[template(path = "dashboard.html")]
+#[derive(Template)]
+#[template(path = "employee_dashboard.html")]
 struct DashboardTemplate {
     i18n: I18n,
     chrome: Chrome,
     counts: DashboardCounts,
     recent: Vec<EmployeeView>,
+    profile: Option<EmployeeView>,
     today_att: Option<AttendanceRow>,
-    balance: Option<LeaveBalanceRow>,
+    summary: AttendanceSummary,
+    balances: Vec<LeaveBalanceRow>,
     pending: Vec<LeaveRequestRow>,
-    audit: Vec<AuditRow>,
+    pending_total: i64,
     flash: Option<Flash>,
-    present_pct: i64,
     today_label: String,
+    month_label: String,
+    year: i32,
+    is_example: bool,
 }

@@ -1,0 +1,43 @@
+{% extends "layout.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block breadcrumb %}{{ title }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ chrome.module_title }}</p>
+    <h1>{{ title }}</h1>
+    <p class="page-head__sub">{{ chrome.module_subtitle }}</p>
+  </div>
+  <div class="page-head__actions">
+    <span class="badge badge--warning">Kerangka modul</span>
+  </div>
+</section>
+
+<div class="staging">
+  <section class="panel">
+    <div class="panel__head"><span class="panel__no">1</span><h2>Status Implementasi</h2></div>
+    <p class="panel__note">
+      Navigasi, shell, dan fondasi database untuk modul ini sudah siap. Halaman
+      transaksi akan diisi pada fase berikutnya sesuai urutan PRD.
+    </p>
+    <div class="roadmap">
+      <div class="roadmap__item roadmap__item--done"><span>1</span><div><strong>Navigasi & submenu</strong><small>Aktif di shell HRIS</small></div></div>
+      <div class="roadmap__item roadmap__item--done"><span>2</span><div><strong>Skema database</strong><small>Schema alr46_* siap</small></div></div>
+      <div class="roadmap__item roadmap__item--active"><span>3</span><div><strong>Halaman transaksi</strong><small>Berikutnya: form, tabel, approval</small></div></div>
+      <div class="roadmap__item"><span>4</span><div><strong>Laporan & ekspor</strong><small>Setelah transaksi stabil</small></div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head"><span class="panel__no">2</span><h2>Submenu Modul</h2></div>
+    <div class="subnav-preview">
+      {% for item in chrome.submenu %}
+      <a class="subnav-preview__item {% if item.active %}subnav-preview__item--active{% endif %}" href="{{ item.path }}">
+        <span>{{ item.label }}</span>
+        <span class="badge">{% if item.active %}Aktif{% else %}Siap{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

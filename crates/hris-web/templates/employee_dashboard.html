@@ -1,0 +1,182 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("dash.personnel_info") }}{% endblock %}
+{% block breadcrumb %}{{ i18n.t("nav.dashboard") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ today_label }} · {{ year }}</p>
+    <h1>{{ i18n.t("dash.greeting") }}, {{ chrome.first_name() }}</h1>
+    <p class="page-head__sub">{{ i18n.t("dash.subtitle") }}</p>
+  </div>
+  <div class="page-head__actions">
+    {% if chrome.employee_linked %}
+    <a class="btn" href="/leave/new">{{ i18n.t("dash.quick_leave") }}</a>
+    {% endif %}
+    {% if chrome.can_view_all %}
+    <a class="btn btn--primary" href="/employees">{{ i18n.t("nav.employees") }}</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="dash-grid">
+  <!-- 1. Personnel Information -->
+  <section class="panel">
+    <div class="panel__head">
+      <span class="panel__no">1</span>
+      <h2>{{ i18n.t("dash.personnel_info") }}</h2>
+      {% if is_example %}<span class="badge">{{ i18n.t("dash.example_profile") }}</span>{% endif %}
+    </div>
+    {% match profile %}
+      {% when Some with (person) %}
+      <div class="person-panel">
+        <div class="photo-box">
+          <span>{{ person.initials }}</span>
+          <small>{{ i18n.t("dash.photo") }}</small>
+        </div>
+        <div class="person-panel__body">
+          <div class="person-panel__title">
+            <h3>{{ person.employee.full_name }}</h3>
+            <span class="badge {% if person.employee.status == "active" %}badge--success{% else %}badge--danger{% endif %}">
+              {{ i18n.employee_status(person.employee.status) }}
+            </span>
+          </div>
+          <dl class="info-grid">
+            <div><dt>{{ i18n.t("common.employee_no") }}</dt><dd class="mono">{{ person.employee.employee_no }}</dd></div>
+            <div><dt>{{ i18n.t("dash.company") }}</dt><dd>Alfa HRIS</dd></div>
+            <div><dt>{{ i18n.t("common.department") }}</dt><dd>{{ person.employee.department_name.clone().unwrap_or_default() }}</dd></div>
+            <div><dt>{{ i18n.t("common.position") }}</dt><dd>{{ person.employee.position_name.clone().unwrap_or_default() }}</dd></div>
+            <div><dt>{{ i18n.t("common.supervisor") }}</dt><dd>
+              {% match person.employee.supervisor_name %}
+                {% when Some with (name) %}{{ name }}
+                {% when None %}{{ i18n.t("emp.supervisor_none") }}
+              {% endmatch %}
+            </dd></div>
+            <div><dt>{{ i18n.t("common.join_date") }}</dt><dd>{{ i18n.date(person.employee.join_date) }}</dd></div>
+            <div><dt>{{ i18n.t("common.email") }}</dt><dd>{{ person.employee.email }}</dd></div>
+            <div><dt>{{ i18n.t("common.employment_type") }}</dt><dd>{{ i18n.employment(person.employee.employment_type) }}</dd></div>
+          </dl>
+
+          <div class="leave-box">
+            <h4>{{ i18n.t("dash.leave_info") }}</h4>
+            <ul>
+              {% for item in balances %}
+              <li>
+                <span>{% if i18n.is_id() %}{{ item.name_id }}{% else %}{{ item.name_en }}{% endif %}</span>
+                <strong>{{ item.entitled - item.used }} / {{ item.entitled }}</strong>
+                <small>exp. —</small>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% when None %}
+      <p class="empty">{{ i18n.t("emp.not_found") }}</p>
+    {% endmatch %}
+  </section>
+
+  <!-- 2. Attendance -->
+  <section class="panel">
+    <div class="panel__head">
+      <span class="panel__no">2</span>
+      <h2>{{ i18n.t("dash.attendance_panel") }}</h2>
+      <span class="muted">{{ month_label }}</span>
+    </div>
+    <p class="panel__note">{{ today_label }} · {% match today_att %}{% when Some with (att) %}{{ i18n.status(att.status) }}{% when None %}{{ i18n.t("dash.not_clocked_today") }}{% endmatch %}</p>
+    <div class="att-grid">
+      <div class="att-stat att-stat--success"><strong>{{ summary.present_days }}</strong><span>{{ i18n.t("common.present") }}</span></div>
+      <div class="att-stat att-stat--danger"><strong>—</strong><span>{{ i18n.t("dash.absent") }}</span></div>
+      <div class="att-stat att-stat--muted"><strong>0</strong><span>{{ i18n.t("dash.record_missing") }}</span></div>
+      <div class="att-stat att-stat--info"><strong>{{ summary.leave_days }}</strong><span>{{ i18n.t("common.on_leave") }}</span></div>
+      <div class="att-stat att-stat--warning"><strong>{{ summary.late_days }}</strong><span>{{ i18n.t("common.late") }}</span></div>
+      <div class="att-stat att-stat--muted"><strong>—</strong><span>{{ i18n.t("dash.total_hours") }}</span></div>
+    </div>
+    <div class="panel__actions">
+      <span class="muted">{{ i18n.t("dash.working_days") }}</span>
+      <a class="link" href="/attendance">{{ i18n.t("att.history") }}</a>
+    </div>
+  </section>
+
+  <!-- 3. Pending Requests -->
+  <section class="panel">
+    <div class="panel__head">
+      <span class="panel__no">3</span>
+      <h2>{{ i18n.t("dash.pending_requests") }}</h2>
+      <span class="badge badge--warning">{{ pending_total }} {{ i18n.t("dash.total_pending")|lower }}</span>
+    </div>
+    <div class="request-bars">
+      <div class="request-bar"><span>{{ i18n.t("dash.req_out_office") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_early_out") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_late_permit") }}</span><strong>0</strong></div>
+      <div class="request-bar request-bar--strong">
+        <span>{{ i18n.t("nav.leave") }}</span>
+        <strong>{{ pending_total }}</strong>
+      </div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_overtime") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_bonus_leave") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_loan") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_reimburse") }}</span><strong>0</strong></div>
+      <div class="request-bar"><span>{{ i18n.t("dash.req_correction") }}</span><strong>0</strong></div>
+    </div>
+    {% if !pending.is_empty() %}
+    <ul class="mini-requests">
+      {% for item in pending %}
+      <li>
+        <span class="avatar avatar--sm">{{ item.initials() }}</span>
+        <span>
+          <strong>{{ item.employee_name }}</strong>
+          <small>{% if i18n.is_id() %}{{ item.leave_name_id }}{% else %}{{ item.leave_name_en }}{% endif %} · {{ item.days }} {{ i18n.t("common.days") }}</small>
+        </span>
+        <span class="badge badge--warning">{{ i18n.status(item.status) }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <div class="panel__actions">
+      <a class="link" href="{% if chrome.can_approve %}/approvals{% else %}/leave{% endif %}">{{ i18n.t("dash.view_all") }}</a>
+    </div>
+  </section>
+
+  <!-- 4. Employee Alerts -->
+  <section class="panel">
+    <div class="panel__head">
+      <span class="panel__no">4</span>
+      <h2>{{ i18n.t("dash.employee_alerts") }}</h2>
+      <span class="muted">{{ today_label }}</span>
+    </div>
+    <div class="alert-list">
+      <div class="alert-row"><span>{{ i18n.t("dash.total_employees") }}</span><strong>{{ counts.employees }}</strong></div>
+      <div class="alert-row alert-row--danger"><span>{{ i18n.t("dash.not_clocked_today") }}</span><strong>{{ counts.employees - counts.present_today }}</strong></div>
+      <div class="alert-row alert-row--danger"><span>{{ i18n.t("dash.birthday") }}</span><strong>0</strong></div>
+      <div class="alert-row alert-row--danger"><span>{{ i18n.t("dash.contract_ending") }}</span><strong>0</strong></div>
+      <div class="alert-row alert-row--danger"><span>{{ i18n.t("dash.pension") }}</span><strong>0</strong></div>
+      <div class="alert-row"><span>{{ i18n.t("dash.ess_pending") }}</span><strong>0</strong></div>
+      <div class="alert-row"><span>{{ i18n.t("dash.pending_leave") }}</span><strong>{{ counts.pending_leave }}</strong></div>
+    </div>
+    <div class="panel__actions">
+      <a class="link" href="/employees">{{ i18n.t("nav.employees") }}</a>
+      {% if chrome.is_hr %}<a class="link" href="/audit">{{ i18n.t("nav.audit") }}</a>{% endif %}
+    </div>
+  </section>
+</div>
+
+<section class="panel panel--wide">
+  <div class="panel__head">
+    <span class="panel__no">5</span>
+    <h2>{{ i18n.t("dash.recent_team") }}</h2>
+    <a class="link" href="/employees">{{ i18n.t("dash.view_all") }}</a>
+  </div>
+  <div class="team-strip">
+    {% for item in recent %}
+    <a class="team-chip" href="/employees/{{ item.employee.id }}">
+      <span class="avatar">{{ item.initials }}</span>
+      <span>
+        <strong>{{ item.employee.full_name }}</strong>
+        <small>{{ item.position }}</small>
+      </span>
+      <span class="badge {% if item.employee.status == "active" %}badge--success{% else %}badge--danger{% endif %}">{{ i18n.employee_status(item.employee.status) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

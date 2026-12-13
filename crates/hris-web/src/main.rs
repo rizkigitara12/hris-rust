@@ -8,6 +8,8 @@ mod employees;
 mod error;
 mod i18n;
 mod leave;
+mod menu;
+mod modules;
 mod pages;
 mod state;
 mod view;
@@ -68,6 +70,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/attendance", get(attendance::index))
         .route("/attendance/clock-in", post(attendance::clock_in))
         .route("/attendance/clock-out", post(attendance::clock_out))
+        .route("/organization", get(modules::organization))
+        .route("/organization/departments", get(modules::organization))
+        .route("/organization/positions", get(modules::organization))
+        .route("/modules/{module}", get(modules::staging_root))
+        .route("/modules/{module}/{page}", get(modules::staging_page))
         .route("/leave", get(leave::index))
         .route("/leave/new", get(leave::new_page).post(leave::create))
         .route("/leave/{id}/cancel", post(leave::cancel))

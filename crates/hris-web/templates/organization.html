@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("nav.master") }}{% endblock %}
+{% block breadcrumb %}{{ chrome.module_title }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ total_departments }} {{ i18n.t("common.department")|lower }}</p>
+    <h1>{{ chrome.module_title }}</h1>
+    <p class="page-head__sub">{{ chrome.module_subtitle }}</p>
+  </div>
+</section>
+
+<div class="grid grid--2">
+  <section class="panel">
+    <div class="panel__head"><span class="panel__no">1</span><h2>{{ i18n.t("common.department") }}</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Kode</th><th>Nama</th><th class="num">Jabatan</th><th class="num">Karyawan</th></tr>
+        </thead>
+        <tbody>
+          {% for item in department_rows %}
+          <tr>
+            <td class="mono">{{ item.code }}</td>
+            <td><strong>{{ item.name }}</strong></td>
+            <td class="num">{{ item.position_count }}</td>
+            <td class="num">{{ item.employee_count }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel__head"><span class="panel__no">2</span><h2>{{ i18n.t("common.position") }}</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Kode</th><th>Jabatan</th><th>Departemen</th></tr>
+        </thead>
+        <tbody>
+          {% for item in position_rows %}
+          <tr>
+            <td class="mono">{{ item.code }}</td>
+            <td><strong>{{ item.name }}</strong></td>
+            <td>{{ item.department }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel__head"><span class="panel__no">3</span><h2>Struktur Organisasi</h2></div>
+  <div class="org-chart">
+    <div class="org-node org-node--root">Alfa HRIS</div>
+    <div class="org-connector"></div>
+    <div class="org-branches">
+      {% for item in department_rows %}
+      <div class="org-branch">
+        <div class="org-node">{{ item.name }}</div>
+        <small>{{ item.employee_count }} karyawan · {{ item.position_count }} jabatan</small>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -10,13 +10,26 @@ Struktur database mengikuti `03b-struktur-database.md`: **satu database
 | Modul | Cakupan | Schema | Status |
 |---|---|---|---|
 | M0 Fondasi | Auth, sesi, CSRF, i18n, layout, health, audit | `alr46_adm` | ✅ |
-| M1 Organisasi | Departemen & jabatan | `alr46_org` | ✅ |
+| Shell HRIS | Menu 15 modul + submenu kontekstual + dasbor karyawan | semua | ✅ |
+| M1 Organisasi | Dasbor, daftar departemen/jabatan, struktur organisasi | `alr46_org` | ✅ |
 | M2 Karyawan | CRUD + soft delete, atasan, filter, RBAC | `alr46_emp` | ✅ |
-| M3 Kehadiran | Absen masuk/pulang, terlambat, rekap | `alr46_att` | ✅ |
+| M3 Kehadiran | Absen masuk/pulang, terlambat, rekap, overview tim | `alr46_att` | ✅ |
 | M4 Cuti | Saldo, pengajuan, approval, pembatalan, history | `alr46_att` + `alr46_tbl` | ✅ |
-| M5 Dasbor & Audit | Statistik, approval inbox, audit viewer | semua schema | ✅ |
-| M6 Table + Organisasi lengkap | 24 master, struktur pohon | `alr46_tbl` | ⏳ |
-| M7 Payroll | Komponen gaji, run payroll, slip | `alr46_pay` | ⏳ |
+| M5 Dasbor & Audit | Profil, kehadiran, pengajuan, alert, audit viewer | semua schema | ✅ |
+| M6–M14 | Navigasi + kerangka halaman (Payroll, PHK, Benefit, Reimburse, Penilaian, Training, Rekrutmen, Notifikasi, Table, Admin, Maintenance, Equipment) | schema menyusul | 🟡 |
+
+## Shell HRIS
+
+- **Menu modul global** di atas: Karyawan, Organisasi, Kehadiran, Payroll, PHK,
+  Benefit, Reimburse, Penilaian, Training, Rekrutmen, Notifikasi, Table, Admin,
+  Maintenance, Equipment.
+- **Submenu kontekstual** di kiri mengikuti modul aktif.
+- **Dasbor karyawan** multi-panel: Informasi Personalia, Kehadiran, Pengajuan
+  Menunggu, Peringatan Karyawan, dan Tim terbaru.
+- Menu disaring sesuai peran: karyawan hanya melihat modul yang relevan,
+  manager melihat modul operasional, HR Admin melihat semua.
+- Modul yang belum masuk fase transaksi tetap dapat dibuka sebagai halaman
+  kerangka (navigasi, status, dan submenu aktif).
 
 ## Tiga karyawan demo
 

@@ -3,91 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{{ i18n.t("common.dashboard") }}{% endblock %} · {{ i18n.t("app.name") }}</title>
+  <title>{% block title %}{{ chrome.module_title }}{% endblock %} · {{ i18n.t("app.name") }}</title>
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/vendor/htmx.min.js" defer></script>
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar">
-    <a class="brand" href="/dashboard" aria-label="{{ i18n.t("app.name") }}">
-      <span class="brand__mark">A</span>
-      <span class="brand__text">
-        <strong>{{ i18n.t("app.name") }}</strong>
-        <small>{{ i18n.t("app.tagline") }}</small>
+<header class="globalbar">
+  <a class="brand brand--global" href="/dashboard" aria-label="{{ i18n.t("app.name") }}">
+    <span class="brand__mark">A</span>
+    <span class="brand__text">
+      <strong>{{ i18n.t("app.name") }}</strong>
+      <small>{{ i18n.t("app.tagline") }}</small>
+    </span>
+  </a>
+
+  <nav class="modules" aria-label="{{ i18n.t("common.menu") }}">
+    {% for module in chrome.modules %}
+    <a class="module {% if module.active %}module--active{% endif %}" href="{{ module.path }}">{{ module.label }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="globalbar__right">
+    <div class="lang" role="group" aria-label="{{ i18n.t("common.language") }}">
+      <a class="lang__item {% if i18n.is_id() %}lang__item--active{% endif %}" href="/lang/id?next={{ chrome.path }}">ID</a>
+      <a class="lang__item {% if !i18n.is_id() %}lang__item--active{% endif %}" href="/lang/en?next={{ chrome.path }}">EN</a>
+    </div>
+    <span class="globalbar__user">
+      <span class="avatar avatar--xs">{{ chrome.initials() }}</span>
+      <span class="globalbar__user-meta">
+        <strong>{{ chrome.name }}</strong>
+        <small>{{ i18n.role(chrome.role) }}</small>
       </span>
-    </a>
+    </span>
+    <form method="post" action="/logout" class="inline-form">
+      <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
+      <button class="icon-btn" type="submit" title="{{ i18n.t("common.logout") }}" aria-label="{{ i18n.t("common.logout") }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12H3M11 8l4 4-4 4M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
+      </button>
+    </form>
+  </div>
+</header>
 
-    <nav class="nav" aria-label="{{ i18n.t("common.menu") }}">
-      <p class="nav__label">{{ i18n.t("common.menu") }}</p>
-      <a class="{{ chrome.nav_class("dashboard") }}" href="/dashboard">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>
-        <span>{{ i18n.t("nav.dashboard") }}</span>
+<div class="shell">
+  <aside class="subnav">
+    <div class="subnav__head">
+      <p class="eyebrow">{{ i18n.t("common.menu") }}</p>
+      <h2>{{ chrome.module_title }}</h2>
+      <p>{{ chrome.module_subtitle }}</p>
+    </div>
+    <nav class="subnav__list" aria-label="{{ chrome.module_title }}">
+      {% for item in chrome.submenu %}
+      <a class="subnav__item {% if item.active %}subnav__item--active{% endif %}" href="{{ item.path }}">
+        <span>{{ item.label }}</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
       </a>
-      {% if chrome.can_view_all %}
-      <a class="{{ chrome.nav_class("employees") }}" href="/employees">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20M9.5 10.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 20v-1.5a4 4 0 0 0-3-3.87M16.5 3.6a3.5 3.5 0 0 1 0 6.8"/></svg>
-        <span>{{ i18n.t("nav.employees") }}</span>
-      </a>
-      {% endif %}
-      {% if chrome.employee_linked %}
-      <a class="{{ chrome.nav_class("attendance") }}" href="/attendance">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        <span>{{ i18n.t("nav.attendance") }}</span>
-      </a>
-      <a class="{{ chrome.nav_class("leave") }}" href="/leave">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
-        <span>{{ i18n.t("nav.leave") }}</span>
-      </a>
-      {% endif %}
-      {% if chrome.can_approve %}
-      <a class="{{ chrome.nav_class("approvals") }}" href="/approvals">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l2 2 4-4"/><path d="M21 12a9 9 0 1 1-4.5-7.8"/></svg>
-        <span>{{ i18n.t("nav.approvals") }}</span>
-      </a>
-      {% endif %}
-      {% if chrome.is_hr %}
-      <p class="nav__label nav__label--spaced">{{ i18n.t("common.audit") }}</p>
-      <a class="{{ chrome.nav_class("audit") }}" href="/audit">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
-        <span>{{ i18n.t("nav.audit") }}</span>
-      </a>
-      {% endif %}
+      {% endfor %}
     </nav>
-
-    <div class="sidebar__foot">
-      <div class="side-user">
-        <span class="avatar avatar--sm">{{ chrome.initials() }}</span>
-        <span class="side-user__meta">
-          <strong>{{ chrome.name }}</strong>
-          <small>{{ i18n.role(chrome.role) }}</small>
-        </span>
-      </div>
-      <p class="sidebar__note">{{ i18n.t("auth.secure_note") }}</p>
+    <div class="subnav__foot">
+      <span class="badge">{{ i18n.t("app.version") }}</span>
+      <p>{{ i18n.t("auth.secure_note") }}</p>
     </div>
   </aside>
 
-  <div class="app__main">
-    <header class="topbar">
-      <div class="topbar__left">
-        <span class="topbar__dot" aria-hidden="true"></span>
-        <span class="topbar__date">{{ i18n.date_long(chrome.today) }}</span>
+  <div class="workspace">
+    <div class="workspacebar">
+      <div class="breadcrumb">
+        <span>{{ chrome.module_title }}</span>
+        <span aria-hidden="true">/</span>
+        <strong>{% block breadcrumb %}{{ chrome.name }}{% endblock %}</strong>
       </div>
-      <div class="topbar__right">
-        <div class="lang" role="group" aria-label="{{ i18n.t("common.language") }}">
-          <a class="lang__item {% if i18n.is_id() %}lang__item--active{% endif %}" href="/lang/id?next={{ chrome.path }}">ID</a>
-          <a class="lang__item {% if !i18n.is_id() %}lang__item--active{% endif %}" href="/lang/en?next={{ chrome.path }}">EN</a>
-        </div>
-        <span class="topbar__divider" aria-hidden="true"></span>
-        <span class="topbar__user">{{ chrome.name }}</span>
-        <form method="post" action="/logout" class="inline-form">
-          <input type="hidden" name="csrf" value="{{ chrome.csrf }}">
-          <button class="icon-btn" type="submit" title="{{ i18n.t("common.logout") }}" aria-label="{{ i18n.t("common.logout") }}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 12H3M11 8l4 4-4 4M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg>
-          </button>
-        </form>
+      <div class="workspacebar__right">
+        <span class="workspacebar__date">{{ i18n.date_long(chrome.today) }}</span>
+        <span class="pill">{{ i18n.t("att.live") }} · <strong id="live-clock">{{ chrome.now }}</strong></span>
       </div>
-    </header>
+    </div>
 
     <main class="content">
       {% match flash %}
@@ -103,5 +92,16 @@
     </main>
   </div>
 </div>
+<script>
+  (function () {
+    var el = document.getElementById('live-clock');
+    if (!el) return;
+    function tick() {
+      el.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+</script>
 </body>
 </html>

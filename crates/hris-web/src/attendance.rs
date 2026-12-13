@@ -23,13 +23,41 @@ pub async fn index(
     Extension(user): Extension<CurrentUser>,
     Extension(lang): Extension<Lang>,
     Query(query): Query<AttendanceQuery>,
-) -> AppResult<Html<String>> {
+) -> AppResult<Response> {
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "attendance", "/attendance");
     let today = today_iso();
     let Some(employee_id) = user.employee_id else {
-        return Err(AppError::Forbidden);
+        let chrome = Chrome::new(&user, &i18n, "/attendance");
+        let month = month_prefix();
+        let employees = state.db.list_employees("", None, "active", 200).await?;
+        let mut rows = Vec::new();
+        for employee in employees {
+            let record = state.db.attendance_for(employee.id, &today).await?;
+            rows.push(AdminAttendanceRow {
+                employee: crate::view::EmployeeView::new(employee),
+                clock_in: record.as_ref().and_then(|row| row.clock_in.clone()),
+                clock_out: record.as_ref().and_then(|row| row.clock_out.clone()),
+                status: record
+                    .map(|row| row.status)
+                    .unwrap_or_else(|| "absent".into()),
+            });
+        }
+        let present = rows.iter().filter(|row| row.clock_in.is_some()).count();
+        let total = rows.len();
+        let template = AdminAttendanceTemplate {
+            i18n,
+            chrome,
+            rows,
+            present,
+            missing: total.saturating_sub(present),
+            total,
+            today_label: i18n.date_long(&today),
+            month_label: i18n.month_label(&month),
+            flash: query.flash.resolve(&i18n),
+        };
+        return Ok(Html(template.render()?).into_response());
     };
+    let chrome = Chrome::new(&user, &i18n, "/attendance");
     let month = month_prefix();
     let record = state.db.attendance_for(employee_id, &today).await?;
     let history = state.db.attendance_history(employee_id, &month).await?;
@@ -44,7 +72,7 @@ pub async fn index(
         month_label: i18n.month_label(&month),
         flash: query.flash.resolve(&i18n),
     };
-    Ok(Html(template.render()?))
+    Ok(Html(template.render()?).into_response())
 }
 
 pub async fn clock_in(
@@ -121,6 +149,27 @@ struct AttendanceTemplate {
     record: Option<AttendanceRow>,
     history: Vec<AttendanceRow>,
     summary: AttendanceSummary,
+    month_label: String,
+    flash: Option<Flash>,
+}
+
+pub struct AdminAttendanceRow {
+    pub employee: crate::view::EmployeeView,
+    pub clock_in: Option<String>,
+    pub clock_out: Option<String>,
+    pub status: String,
+}
+
+#[derive(askama::Template)]
+#[template(path = "attendance_admin.html")]
+struct AdminAttendanceTemplate {
+    i18n: I18n,
+    chrome: Chrome,
+    rows: Vec<AdminAttendanceRow>,
+    present: usize,
+    missing: usize,
+    total: usize,
+    today_label: String,
     month_label: String,
     flash: Option<Flash>,
 }

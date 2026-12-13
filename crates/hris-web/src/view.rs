@@ -53,7 +53,6 @@ pub struct Chrome {
     pub name: String,
     pub role: String,
     pub csrf: String,
-    pub active: String,
     pub path: String,
     pub today: String,
     pub now: String,
@@ -61,16 +60,32 @@ pub struct Chrome {
     pub can_approve: bool,
     pub can_view_all: bool,
     pub employee_linked: bool,
+    pub modules: Vec<crate::menu::ModuleLink>,
+    pub submenu: Vec<crate::menu::SubmenuLink>,
+    pub module_title: String,
+    pub module_subtitle: String,
 }
 
 impl Chrome {
-    pub fn new(user: &CurrentUser, active: &str, path: &str) -> Self {
+    pub fn new(user: &CurrentUser, i18n: &I18n, path: &str) -> Self {
         let now = Local::now();
+        let active = crate::menu::active_key(path);
+        let mut submenu = crate::menu::submenu_links(i18n, active, path);
+        if !user.can_view_all() {
+            submenu.retain(|item| {
+                item.path == "/dashboard"
+                    || item.path == "/modules/employee/leave-history"
+                    || (!item.path.starts_with("/employees")
+                        && !item.path.starts_with("/modules/employee/"))
+            });
+        }
+        if !user.can_approve() {
+            submenu.retain(|item| item.path != "/approvals");
+        }
         Self {
             name: user.full_name.clone(),
             role: user.role.as_str().to_string(),
             csrf: user.csrf.clone(),
-            active: active.to_string(),
             path: path.to_string(),
             today: now.format("%Y-%m-%d").to_string(),
             now: now.format("%H:%M").to_string(),
@@ -78,14 +93,10 @@ impl Chrome {
             can_approve: user.can_approve(),
             can_view_all: user.can_view_all(),
             employee_linked: user.employee_id.is_some(),
-        }
-    }
-
-    pub fn nav_class(&self, key: &str) -> &'static str {
-        if self.active == key {
-            "nav__item nav__item--active"
-        } else {
-            "nav__item"
+            modules: crate::menu::module_links(i18n, active, user.role),
+            submenu,
+            module_title: crate::menu::module_title(i18n, active),
+            module_subtitle: crate::menu::module_subtitle(i18n, active),
         }
     }
 

@@ -26,7 +26,7 @@ pub async fn index(
         return Err(AppError::Forbidden);
     }
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "audit", "/audit");
+    let chrome = Chrome::new(&user, &i18n, "/audit");
     let logs = state.db.recent_audit(100).await?;
     let template = AuditTemplate {
         i18n,

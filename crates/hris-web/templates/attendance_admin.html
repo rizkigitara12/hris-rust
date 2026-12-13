@@ -1,0 +1,78 @@
+{% extends "layout.html" %}
+{% block title %}{{ i18n.t("att.title") }}{% endblock %}
+{% block breadcrumb %}{{ i18n.t("common.today") }}{% endblock %}
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">{{ today_label }}</p>
+    <h1>{{ i18n.t("att.title") }}</h1>
+    <p class="page-head__sub">{{ i18n.t("att.subtitle") }}</p>
+  </div>
+  <div class="page-head__actions">
+    <span class="badge badge--success">{{ present }} {{ i18n.t("common.present")|lower }}</span>
+    <span class="badge badge--warning">{{ missing }} {{ i18n.t("dash.not_clocked_today")|lower }}</span>
+  </div>
+</section>
+
+<div class="stats">
+  <article class="stat">
+    <span class="stat__label">{{ i18n.t("dash.total_employees") }}</span>
+    <strong class="stat__value">{{ total }}</strong>
+    <span class="stat__hint">{{ month_label }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat__label">{{ i18n.t("dash.present_today") }}</span>
+    <strong class="stat__value">{{ present }}</strong>
+    <span class="stat__hint">{{ i18n.t("common.present") }}</span>
+  </article>
+  <article class="stat">
+    <span class="stat__label">{{ i18n.t("dash.not_clocked_today") }}</span>
+    <strong class="stat__value">{{ missing }}</strong>
+    <span class="stat__hint">{{ i18n.t("dash.absent") }}</span>
+  </article>
+</div>
+
+<section class="panel">
+  <div class="panel__head">
+    <span class="panel__no">1</span>
+    <h2>{{ i18n.t("att.today") }}</h2>
+    <span class="muted">{{ today_label }}</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ i18n.t("common.employee") }}</th>
+          <th>{{ i18n.t("common.position") }}</th>
+          <th>{{ i18n.t("att.in") }}</th>
+          <th>{{ i18n.t("att.out") }}</th>
+          <th>{{ i18n.t("common.status") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <a class="cell-person" href="/employees/{{ row.employee.employee.id }}">
+              <span class="avatar avatar--sm">{{ row.employee.initials }}</span>
+              <span>
+                <strong>{{ row.employee.employee.full_name }}</strong>
+                <small>{{ row.employee.employee.employee_no }}</small>
+              </span>
+            </a>
+          </td>
+          <td>{{ row.employee.employee.position_name.clone().unwrap_or_default() }}</td>
+          <td class="mono">{% match row.clock_in %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</td>
+          <td class="mono">{% match row.clock_out %}{% when Some with (time) %}{{ time }}{% when None %}—{% endmatch %}</td>
+          <td>
+            <span class="badge {% if row.status == "late" %}badge--warning{% else if row.status == "present" %}badge--success{% else %}badge--danger{% endif %}">
+              {{ i18n.status(row.status) }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

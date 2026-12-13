@@ -126,7 +126,7 @@ pub async fn list(
         return Err(AppError::Forbidden);
     }
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "employees", "/employees");
+    let chrome = Chrome::new(&user, &i18n, "/employees");
     let department_id = parse_id(&query.dept);
     let rows = state
         .db
@@ -159,7 +159,7 @@ pub async fn detail(
     if !can_access(&user, &employee) {
         return Err(AppError::Forbidden);
     }
-    let chrome = Chrome::new(&user, "employees", "/employees");
+    let chrome = Chrome::new(&user, &i18n, "/employees");
     let subordinates = state
         .db
         .subordinates(id)
@@ -205,7 +205,7 @@ pub async fn new_page(
         return Err(AppError::Forbidden);
     }
     let i18n = I18n::new(lang);
-    let chrome = Chrome::new(&user, "employees", "/employees/new");
+    let chrome = Chrome::new(&user, &i18n, "/employees/new");
     let form = EmployeeFormView {
         employment_type: "permanent".into(),
         status: "active".into(),
@@ -277,7 +277,7 @@ pub async fn edit_page(
     }
     let i18n = I18n::new(lang);
     let employee = state.db.get_employee(id).await?.ok_or(AppError::NotFound)?;
-    let chrome = Chrome::new(&user, "employees", "/employees");
+    let chrome = Chrome::new(&user, &i18n, "/employees");
     let form = EmployeeFormView::from_row(&employee);
     let options = build_options(&state, &i18n, &form).await?;
     let template = FormTemplate {
@@ -516,7 +516,7 @@ async fn render_form(
     title: &str,
     subtitle: &str,
 ) -> AppResult<Html<String>> {
-    let chrome = Chrome::new(user, "employees", "/employees");
+    let chrome = Chrome::new(user, i18n, "/employees");
     let options = build_options(state, i18n, &form).await?;
     let template = FormTemplate {
         i18n: *i18n,
