@@ -79,6 +79,7 @@ pub struct LeaveRequestRow {
     pub days: i64,
     pub reason: String,
     pub status: String,
+    pub approver_id: Option<i64>,
     pub approver_name: Option<String>,
     pub created_at: String,
 }

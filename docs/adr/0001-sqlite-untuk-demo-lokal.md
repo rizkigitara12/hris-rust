@@ -1,6 +1,6 @@
 # ADR-0001 — SQLite untuk demo lokal F0–M4
 
-- Status: **Accepted (sementara)**
+- Status: **Superseded oleh [ADR-0003](0003-postgresql-multi-database.md)**
 - Tanggal: 2026-12-13
 - Konteks: PRD `01-arsitektur-teknologi.md` menetapkan PostgreSQL 16.
 

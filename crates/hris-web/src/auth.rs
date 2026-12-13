@@ -242,15 +242,15 @@ struct DemoAccount {
 fn demo_accounts() -> Vec<DemoAccount> {
     vec![
         DemoAccount {
-            email: "admin@axioma.local",
+            email: "admin@alfahris.local",
             role: "hr_admin",
         },
         DemoAccount {
-            email: "bagas@axioma.local",
+            email: "bagas@alfahris.local",
             role: "manager",
         },
         DemoAccount {
-            email: "rizky@axioma.local",
+            email: "rizky@alfahris.local",
             role: "employee",
         },
     ]

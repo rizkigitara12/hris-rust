@@ -262,7 +262,7 @@ fn tr(lang: Lang, key: &str) -> &'static str {
 
 fn id(key: &str) -> &'static str {
     match key {
-        "app.name" => "Axiopro HRIS",
+        "app.name" => "Alfa HRIS",
         "app.tagline" => "Human Capital Platform",
         "app.version" => "2.0",
         "common.save" => "Simpan",
@@ -549,7 +549,7 @@ fn id(key: &str) -> &'static str {
 
 fn en(key: &str) -> &'static str {
     match key {
-        "app.name" => "Axiopro HRIS",
+        "app.name" => "Alfa HRIS",
         "app.tagline" => "Human Capital Platform",
         "app.version" => "2.0",
         "common.save" => "Save",

@@ -9,6 +9,26 @@ jobs:
   quality-gate:
     name: fmt · clippy · test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: alrust
+          POSTGRES_PASSWORD: "Albil12#"
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U alrust"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      HRIS_DB_HOST: 127.0.0.1
+      HRIS_DB_PORT: 5432
+      HRIS_DB_USER: alrust
+      HRIS_DB_PASSWORD: "Albil12#"
+      HRIS_DB_PREFIX: alrust46
     steps:
       - uses: actions/checkout@v4
 
@@ -27,4 +47,4 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test
-        run: cargo test --workspace
+        run: cargo test --workspace -- --test-threads=1

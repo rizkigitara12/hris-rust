@@ -1,23 +1,58 @@
-//! Uji integrasi database: seed 3 karyawan, alur cuti, audit, soft delete.
+//! Uji integrasi PostgreSQL multi-database: seed, cuti, audit, soft delete.
+//! Setiap test membuat 5 database sementara dengan prefix unik.
 
 use chrono::{Datelike, Local, NaiveDate};
-use hris_db::{Actor, Db, seed};
-use std::path::PathBuf;
+use hris_db::{Actor, Db, DbConfig, seed};
+use sqlx::PgPool;
+use sqlx::postgres::PgPoolOptions;
 
-fn temp_database() -> (String, PathBuf) {
+const SUFFIXES: [&str; 5] = ["adm", "org", "emp", "att", "lve"];
+
+fn test_config() -> DbConfig {
     let stamp = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
-        .as_nanos();
-    let path = std::env::temp_dir().join(format!("hris-test-{}-{stamp}.db", std::process::id()));
-    (format!("sqlite://{}", path.display()), path)
+        .as_millis();
+    DbConfig {
+        prefix: format!("alrust46_it{stamp}"),
+        ..DbConfig::default()
+    }
+}
+
+async fn admin_pool(config: &DbConfig) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(1)
+        .connect_with(config.options("postgres"))
+        .await
+        .expect("koneksi ke database postgres")
+}
+
+async fn create_databases(pool: &PgPool, config: &DbConfig) {
+    for suffix in SUFFIXES {
+        let database = config.database(suffix);
+        sqlx::query(&format!("CREATE DATABASE {database}"))
+            .execute(pool)
+            .await
+            .unwrap_or_else(|error| panic!("gagal membuat {database}: {error}"));
+    }
+}
+
+async fn drop_databases(pool: &PgPool, config: &DbConfig) {
+    for suffix in SUFFIXES {
+        let database = config.database(suffix);
+        let _ = sqlx::query(&format!("DROP DATABASE IF EXISTS {database} WITH (FORCE)"))
+            .execute(pool)
+            .await;
+    }
 }
 
 #[tokio::test]
 async fn seed_creates_three_roles_and_leave_flow_is_audited() {
-    let (url, path) = temp_database();
-    let db = Db::connect(&url).await.expect("koneksi database");
+    let config = test_config();
+    let admin = admin_pool(&config).await;
+    create_databases(&admin, &config).await;
 
+    let db = Db::connect(config.clone()).await.expect("koneksi multi-db");
     let report = seed(&db).await.expect("seed");
     assert!(report.inserted);
     assert_eq!(report.employees, 3);
@@ -32,6 +67,12 @@ async fn seed_creates_three_roles_and_leave_flow_is_audited() {
             "posisi {position} harus ada"
         );
     }
+    assert!(
+        employees
+            .iter()
+            .all(|employee| employee.department_name.as_deref() == Some("Teknologi Informasi")),
+        "nama departemen harus dirakit dari database org"
+    );
 
     let rizky = employees
         .iter()
@@ -68,6 +109,10 @@ async fn seed_creates_three_roles_and_leave_flow_is_audited() {
 
     let pending = db.pending_leave_for(bagas.id, false, 20).await.unwrap();
     assert!(pending.iter().any(|row| row.id == request_id));
+    assert!(
+        pending.iter().all(|row| !row.employee_name.is_empty()),
+        "nama karyawan harus dirakit dari database emp"
+    );
 
     db.decide_leave(request_id, Some(bagas.id), true, &actor)
         .await
@@ -89,15 +134,17 @@ async fn seed_creates_three_roles_and_leave_flow_is_audited() {
     assert_eq!(db.count_employees().await.unwrap(), 2);
 
     drop(db);
-    for suffix in ["", "-shm", "-wal"] {
-        let _ = std::fs::remove_file(format!("{}{suffix}", path.display()));
-    }
+    drop_databases(&admin, &config).await;
+    admin.close().await;
 }
 
 #[tokio::test]
 async fn insufficient_balance_is_rejected_transactionally() {
-    let (url, path) = temp_database();
-    let db = Db::connect(&url).await.unwrap();
+    let config = test_config();
+    let admin = admin_pool(&config).await;
+    create_databases(&admin, &config).await;
+
+    let db = Db::connect(config.clone()).await.unwrap();
     seed(&db).await.unwrap();
     let employees = db.list_employees("", None, "", 10).await.unwrap();
     let siti = employees
@@ -125,6 +172,8 @@ async fn insufficient_balance_is_rejected_transactionally() {
         )
         .await;
     assert!(matches!(result, Err(hris_db::DbError::InsufficientBalance)));
+
     drop(db);
-    let _ = std::fs::remove_file(path);
+    drop_databases(&admin, &config).await;
+    admin.close().await;
 }

@@ -1,4 +1,4 @@
-//! hris-web — server Axum + Askama + HTMX untuk HRIS Axiopro.
+//! hris-web — server Axum + Askama + HTMX untuk Alfa HRIS.
 
 mod attendance;
 mod audit;
@@ -30,12 +30,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .init();
 
-    let database_url =
-        std::env::var("HRIS_DATABASE_URL").unwrap_or_else(|_| "sqlite://data/hris.db".to_string());
-    if database_url.starts_with("sqlite://data/") {
-        std::fs::create_dir_all("data")?;
-    }
-    let db = Db::connect(&database_url).await?;
+    let db = Db::connect_from_env().await?;
+    tracing::info!(
+        databases = ?db.database_names(),
+        "PostgreSQL multi-database terhubung"
+    );
     let report = seed(&db).await?;
     if report.inserted {
         tracing::info!(
